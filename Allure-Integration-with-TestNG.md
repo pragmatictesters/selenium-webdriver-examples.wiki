@@ -1,101 +1,36 @@
+# Allure Integration with TestNG
 
-# Allure Integration with TestNG & Screenshots for Failed Tests
+Follow the steps below to integrate Allure reporting with your TestNG project.
 
-This guide will walk you through the process of integrating Allure with TestNG and capturing screenshots for failed tests.
+## Step 1: Add Dependencies to `pom.xml`
 
----
-
-## Step 1: Add Allure Dependencies in `pom.xml`
-
-Add the following dependencies to your `pom.xml`:
+In your `pom.xml`, add the necessary dependencies for Allure and TestNG. These include the Allure TestNG adapter, Allure Maven plugin, and TestNG dependencies.
 
 ```xml
 <dependencies>
-    <!-- Allure TestNG Dependency -->
-    <dependency>
-        <groupId>io.qameta.allure</groupId>
-        <artifactId>allure-testng</artifactId>
-        <version>2.29.1</version>
-    </dependency>
-
-    <!-- Allure Maven Plugin (for generating reports) -->
-    <dependency>
-        <groupId>io.qameta.allure</groupId>
-        <artifactId>allure-maven</artifactId>
-        <version>2.15.2</version>
-    </dependency>
-
-    <!-- Selenium Dependency (if not already included) -->
-    <dependency>
-        <groupId>org.seleniumhq.selenium</groupId>
-        <artifactId>selenium-java</artifactId>
-        <version>4.29.0</version>
-    </dependency>
-
     <!-- TestNG Dependency -->
     <dependency>
         <groupId>org.testng</groupId>
         <artifactId>testng</artifactId>
         <version>7.11.0</version>
     </dependency>
+
+    <!-- Allure TestNG Dependency -->
+    <dependency>
+        <groupId>io.qameta.allure</groupId>
+        <artifactId>allure-testng</artifactId>
+        <version>2.29.1</version>
+    </dependency>
 </dependencies>
 ```
 
----
+## Step 2: Add Allure Maven Plugin to `pom.xml`
 
-## Step 2: Add the Allure Listener to TestNG XML
-
-In your `testng.xml`, add the Allure listener:
-
-```xml
-<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
-<suite name="Selenium Test Suite">
-
-    <listeners>
-        <listener class-name="io.qameta.allure.testng.AllureTestNg" />
-    </listeners>
-
-    <test name="SampleTest">
-        <classes>
-            <class name="com.example.selenium.SampleTest" />
-        </classes>
-    </test>
-</suite>
-```
-
-Alternatively, you can add the listener to your test classes using the `@Listeners` annotation:
-
-```java
-@Listeners(io.qameta.allure.testng.AllureTestNg.class)
-public class SampleTest {
-    @Test
-    public void testMethod() {
-        // Your test steps
-    }
-}
-```
-
----
-
-## Step 3: Configure Surefire Plugin to Generate Allure Results
-
-Update your `pom.xml` to ensure Allure result files are generated correctly by configuring the `maven-surefire-plugin`:
+In the `build` section of your `pom.xml`, configure the Allure Maven plugin to generate the Allure reports.
 
 ```xml
 <build>
     <plugins>
-        <!-- Maven Surefire Plugin -->
-        <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-surefire-plugin</artifactId>
-            <version>3.0.0-M5</version>
-            <configuration>
-                <suiteXmlFiles>
-                    <suiteXmlFile>src/test/resources/testng.xml</suiteXmlFile>
-                </suiteXmlFiles>
-            </configuration>
-        </plugin>
-
         <!-- Allure Maven Plugin -->
         <plugin>
             <groupId>io.qameta.allure</groupId>
@@ -104,123 +39,118 @@ Update your `pom.xml` to ensure Allure result files are generated correctly by c
             <executions>
                 <execution>
                     <goals>
-                        <goal>serve</goal>
+                        <goal>serve</goal> <!-- This serves the report locally -->
                     </goals>
                 </execution>
             </executions>
+        </plugin>
+
+        <!-- Maven Surefire Plugin (for running the tests) -->
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <version>3.0.0-M5</version>
+            <configuration>
+                <suiteXmlFiles>
+                    <suiteXmlFile>src/test/resources/testng.xml</suiteXmlFile> <!-- Path to your TestNG suite -->
+                </suiteXmlFiles>
+         
+            </configuration>
         </plugin>
     </plugins>
 </build>
 ```
 
----
+## Step 3: Add System Property for Allure Results Directory
 
-## Step 4: Capture Screenshots on Test Failure
-
-To capture screenshots when a test fails, implement a listener to take screenshots upon failure. Here's how you can do it:
-
-### 1. **Create a utility method for capturing screenshots:**
-
-```java
-import org.apache.commons.io.FileUtils;
-import org.openqa.selenium.OutputType;
-import org.openqa.selenium.TakesScreenshot;
-import org.openqa.selenium.WebDriver;
-import java.io.File;
-import java.io.IOException;
-
-public class ScreenshotUtil {
-    public static void takeScreenshot(WebDriver driver, String testName) {
-        File screenshot = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
-        try {
-            FileUtils.copyFile(screenshot, new File("target/allure-results/screenshots/" + testName + ".png"));
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-}
-```
-
-### 2. **Add a listener to capture screenshots on test failure:**
-
-Create a listener class to capture screenshots for failed tests:
-
-```java
-import org.testng.ITestContext;
-import org.testng.ITestListener;
-import org.testng.ITestResult;
-import org.openqa.selenium.WebDriver;
-
-public class TestListener implements ITestListener {
-    WebDriver driver;
-
-    public void onTestFailure(ITestResult result) {
-        String testName = result.getName();
-        // Capture screenshot on test failure
-        ScreenshotUtil.takeScreenshot(driver, testName);
-    }
-
-    @Override
-    public void onTestStart(ITestResult result) {}
-    @Override
-    public void onTestSuccess(ITestResult result) {}
-    @Override
-    public void onTestSkipped(ITestResult result) {}
-    @Override
-    public void onTestFailedButWithinSuccessPercentage(ITestResult result) {}
-    @Override
-    public void onStart(ITestContext context) {}
-    @Override
-    public void onFinish(ITestContext context) {}
-}
-```
-
-### 3. **Register the listener in your `testng.xml`:**
+In the `maven-surefire-plugin` configuration, add the system property to specify the directory where Allure should store the results.
 
 ```xml
-<suite name="Selenium Test Suite">
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <version>3.0.0-M5</version>
+            <configuration>
+                <suiteXmlFiles>
+                    <suiteXmlFile>src/test/resources/testng.xml</suiteXmlFile>
+                </suiteXmlFiles>
+                <systemPropertyVariables>
+                    <allure.results.directory>target/allure-results</allure.results.directory> <!-- Directory for Allure results -->
+                </systemPropertyVariables>
+            </configuration>
+        </plugin>
+    </plugins>
+</build>
+```
+
+## Step 4: Create `testng.xml` File
+
+Create a `testng.xml` file in the `src/test/resources/` folder if you don't already have one. In this file, include the Allure listener to capture test results.
+
+```xml
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Test Suite">
     <listeners>
-        <listener class-name="com.example.selenium.TestListener" />
         <listener class-name="io.qameta.allure.testng.AllureTestNg" />
     </listeners>
-    <!-- Test definitions -->
+
+    <test name="My Test">
+        <classes>
+            <class name="com.example.MyTestClass" /> <!-- Your test class -->
+        </classes>
+    </test>
 </suite>
 ```
 
-### 4. **Ensure `allure-results/screenshots/` Exists:**
+### Key Points:
+- The `testng.xml` file should be located under `src/test/resources/`.
+- The listener class `io.qameta.allure.testng.AllureTestNg` ensures that Allure is hooked into your TestNG suite.
 
-Allure will expect screenshots to be placed under the `target/allure-results/screenshots/` directory.
+## Step 5: Annotate Your Test Class with Allure Annotations
 
----
+In your test class, use Allure annotations to add extra details to your report. For example:
 
-## Step 5: Run Your Tests and Generate Allure Report
+```java
+import io.qameta.allure.*;
+import org.testng.annotations.Test;
 
-- Run the tests using:
+public class MyTestClass {
 
-```bash
-mvn clean test
+    @Test
+    @Severity(SeverityLevel.CRITICAL)
+    @Epic("Epic Name")
+    @Feature("Feature Name")
+    @Story("Story Name")
+    @Description("Test Case Description")
+    public void testLogin() {
+        // Test code
+        System.out.println("Test Execution");
+    }
+}
 ```
 
-- Generate and serve the Allure report:
+These annotations add additional metadata to your Allure reports, such as severity, epic, feature, and story.
 
-```bash
-allure serve target/allure-results
-```
+## Step 6: Run Your Test and Generate the Allure Report
 
----
+To run the test and generate the Allure report:
 
-## Step 6: View the Report with Screenshots
+1. **Run the TestNG Suite:**
+   ```bash
+   mvn clean test
+   ```
 
-Once the report is generated, open it in the browser. The failed tests should display their screenshots in the Allure report.
+2. **Generate Allure Report:**
+   ```bash
+   allure serve target/allure-results
+   ```
 
----
+   The Allure report will be generated and opened in your browser.
 
-## ✅ Summary
+## Conclusion
 
-- **Dependencies**: Added Allure, TestNG, and Selenium dependencies to `pom.xml`.
-- **Listeners**: Configured TestNG listener to integrate Allure and custom listener to capture screenshots.
-- **Screenshots**: Captured failed test screenshots using `TakesScreenshot` and saved them in the `target/allure-results/screenshots/` folder.
-- **Report**: Generated Allure reports with screenshots of failed tests.
+By following these steps, you will integrate Allure with TestNG and generate beautiful, interactive test reports. Make sure your `pom.xml` is properly configured with the Allure Maven plugin, TestNG dependencies, and correct listener setup in the `testng.xml` file.
 
----
-
+Happy testing! 🎉
